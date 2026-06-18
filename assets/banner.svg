@@ -1,0 +1,29 @@
+<svg width="1280" height="320" viewBox="0 0 1280 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="What's For Dinner — spin the wheel, skip the debate">
+  <title>What's For Dinner?</title>
+  <desc>Spin the wheel, skip the debate.</desc>
+  <rect width="1280" height="320" fill="#0f0e17"/>
+  <rect x="0" y="312" width="1280" height="8" fill="#e94560"/>
+  <text x="80" y="70" font-family="'Courier New', ui-monospace, monospace" font-size="22" letter-spacing="6" fill="#f1c40f" font-weight="700">DINNER ROULETTE</text>
+  <text x="76" y="156" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="78" font-weight="700" fill="#eeeeee" letter-spacing="-1">What's For Dinner?</text>
+  <text x="80" y="206" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="27" fill="#c9c6d0" font-weight="400">Spin the wheel, skip the debate.</text>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">
+    <rect x="80" y="232" width="118" height="38" rx="19" fill="none" stroke="#f1c40f" stroke-width="1.5"/>
+    <text x="139" y="257" fill="#f1c40f" text-anchor="middle">No build</text>
+    <rect x="208" y="232" width="148" height="38" rx="19" fill="none" stroke="#f1c40f" stroke-width="1.5"/>
+    <text x="282" y="257" fill="#f1c40f" text-anchor="middle">100% local</text>
+    <rect x="366" y="232" width="86" height="38" rx="19" fill="none" stroke="#f1c40f" stroke-width="1.5"/>
+    <text x="409" y="257" fill="#f1c40f" text-anchor="middle">MIT</text>
+  </g>
+  <g transform="translate(1015,160)">
+    <path d="M0 0 L0 -84 A84 84 0 0 1 72.7 -42 Z" fill="#e94560"/>
+    <path d="M0 0 L72.7 -42 A84 84 0 0 1 72.7 42 Z" fill="#f1c40f"/>
+    <path d="M0 0 L72.7 42 A84 84 0 0 1 0 84 Z" fill="#e94560"/>
+    <path d="M0 0 L0 84 A84 84 0 0 1 -72.7 42 Z" fill="#f1c40f"/>
+    <path d="M0 0 L-72.7 42 A84 84 0 0 1 -72.7 -42 Z" fill="#e94560"/>
+    <path d="M0 0 L-72.7 -42 A84 84 0 0 1 0 -84 Z" fill="#f1c40f"/>
+    <circle r="84" fill="none" stroke="#eeeeee" stroke-width="3"/>
+    <circle r="12" fill="#0f0e17" stroke="#eeeeee" stroke-width="2"/>
+    <circle r="5" fill="#eeeeee"/>
+    <path d="M0 -94 L-10 -74 L10 -74 Z" fill="#eeeeee"/>
+  </g>
+</svg>

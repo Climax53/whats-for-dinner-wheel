@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>What's For Dinner?</title>
+  <link rel="icon" type="image/png" href="logo.svg">
+  <style>
+    :root {
+      --sidebar-width: 320px;
+      --bg: #0f0e17;
+      --sidebar-bg: #1a1a2e;
+      --card-bg: #0f3460;
+      --accent: #e94560;
+      --accent-glow: rgba(233, 69, 96, 0.5);
+      --gold: #f1c40f;
+      --text: #eee;
+      --text-muted: #999;
+      --radius: 10px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Falling Food Emojis ── */
+    .food-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9;
+      overflow: hidden;
+    }
+
+    .falling-emoji {
+      position: absolute;
+      top: -60px;
+      animation: fall linear infinite;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    @keyframes fall {
+      0% {
+        transform: translateY(0) rotate(0deg);
+      }
+      100% {
+        transform: translateY(calc(100vh + 80px)) rotate(360deg);
+      }
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--sidebar-bg);
+      padding: 24px 20px;
+      overflow-y: auto;
+      flex-shrink: 0;
+      border-right: 1px solid rgba(255,255,255,0.05);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 10;
+    }
+
+    .sidebar-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .sidebar-logo img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 6px rgba(233,69,96,0.4));
+    }
+
+    .sidebar h1 {
+      font-size: 1.4rem;
+      margin-bottom: 0;
+      color: var(--accent);
+    }
+
+    .sidebar .subtitle {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+      line-height: 1.4;
+    }
+
+    .section-label {
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .protein-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 16px;
+    }
+
+    .protein-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius);
+      border: 2px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.02);
+      color: var(--text);
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+    }
+
+    .protein-btn:hover {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.12);
+    }
+
+    .protein-btn.selected {
+      background: rgba(233, 69, 96, 0.12);
+      border-color: var(--accent);
+    }
+
+    .protein-btn .icon { font-size: 1.15rem; }
+    .protein-btn .pname { flex: 1; }
+
+    .protein-btn .dots-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: none;
+      background: rgba(255,255,255,0.08);
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      letter-spacing: 1px;
+      line-height: 1;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+
+    .protein-btn .dots-btn:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .protein-btn .check {
+      opacity: 0;
+      transition: opacity 0.2s;
+      color: var(--accent);
+      font-weight: bold;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .protein-btn.selected .check { opacity: 1; }
+
+    .add-protein-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .add-protein-row input, .dish-editor input {
+      flex: 1;
+      padding: 7px 11px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 7px;
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .add-protein-row input:focus, .dish-editor input:focus { border-color: var(--accent); }
+    .add-protein-row input::placeholder, .dish-editor input::placeholder { color: #666; }
+
+    .btn-sm {
+      padding: 7px 13px;
+      border: none;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-sm:hover { filter: brightness(1.15); }
+
+    /* ── Dish Editor Panel ── */
+    .dish-editor {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+      padding: 12px;
+      background: rgba(255,255,255,0.03);
+      border-radius: var(--radius);
+      border: 1px solid rgba(233,69,96,0.25);
+    }
+
+    .dish-editor.open { display: flex; }
+
+    .dish-editor-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .dish-editor-header h3 {
+      font-size: 0.9rem;
+      color: var(--accent);
+    }
+
+    .dish-editor-header .close-editor {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .dish-editor-header .close-editor:hover { color: #fff; background: rgba(255,255,255,0.1); }
+
+    .dish-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dish-list::-webkit-scrollbar { width: 5px; }
+    .dish-list::-webkit-scrollbar-track { background: transparent; }
+    .dish-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+
+    .dish-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      transition: background 0.15s;
+    }
+
+    .dish-item:hover { background: rgba(255,255,255,0.05); }
+    .dish-item span { flex: 1; }
+
+    .dish-item .del-dish {
+      background: none;
+      border: none;
+      color: #e94560aa;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0 4px;
+      border-radius: 3px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .dish-item:hover .del-dish { opacity: 1; }
+    .dish-item .del-dish:hover { color: var(--accent); background: rgba(233,69,96,0.15); }
+
+    .dish-add-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .dish-count-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .selected-info {
+      margin-top: auto;
+      padding: 12px;
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.03);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .selected-info strong { color: var(--text); }
+
+    /* ── Main Area ── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px;
+      overflow-y: auto;
+      background: transparent;
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Header */
+    .main-header {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .main-header h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), #f39c12);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 4px;
+    }
+
+    .main-header p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* Stat Cards */
+    .stat-cards {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, rgba(15,52,96,0.6), rgba(26,26,46,0.8));
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 14px 22px;
+      text-align: center;
+      min-width: 120px;
+      backdrop-filter: blur(4px);
+    }
+
+    .stat-card .stat-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-card .stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Active proteins pills */
+    .active-proteins {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 20px;
+      min-height: 30px;
+    }
+
+    .protein-pill {
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(233, 69, 96, 0.15);
+      border: 1px solid rgba(233, 69, 96, 0.3);
+      color: var(--accent);
+    }
+
+    .no-selection {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-style: italic;
+    }
+
+    /* Wheel */
+    .wheel-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      filter: drop-shadow(0 3px 8px rgba(0,0,0,0.6));
+    }
+
+    .pointer svg { display: block; }
+
+    canvas { border-radius: 50%; }
+
+    .spin-btn {
+      margin-top: 24px;
+      padding: 16px 54px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      border: none;
+      border-radius: 50px;
+      background: linear-gradient(135deg, var(--accent), #c0392b);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 4px 24px var(--accent-glow);
+      transition: transform 0.15s, box-shadow 0.15s;
+      text-transform: uppercase;
+    }
+
+    .spin-btn:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 6px 32px var(--accent-glow);
+    }
+
+    .spin-btn:active:not(:disabled) {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .spin-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .result-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .result-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .result-banner {
+      padding: 32px 48px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #1a1a2e, #0f3460);
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 60px var(--accent-glow), 0 0 120px rgba(233,69,96,0.15), 0 20px 60px rgba(0,0,0,0.5);
+      font-size: 1.8rem;
+      font-weight: 700;
+      text-align: center;
+      transform: scale(0.8);
+      transition: transform 0.4s ease;
+      min-width: 260px;
+      max-width: 90%;
+    }
+
+    .result-overlay.visible .result-banner {
+      transform: scale(1);
+    }
+
+    .result-overlay.celebrate .result-banner {
+      animation: pop 0.5s ease;
+    }
+
+    .result-dismiss {
+      display: block;
+      margin-top: 16px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+
+    @keyframes pop {
+      0%   { transform: scale(0.8); }
+      50%  { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    .dish-count {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* History */
+    .history-section {
+      margin-top: 28px;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .history-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.05);
+      font-size: 0.88rem;
+    }
+
+    .history-item .hist-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .history-item .hist-dish { flex: 1; }
+
+    .history-item .hist-time {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .history-empty {
+      text-align: center;
+      color: #555;
+      font-size: 0.82rem;
+      font-style: italic;
+      padding: 12px;
+    }
+
+    /* ── Mobile ── */
+    .menu-toggle {
+      display: none;
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 1000;
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      font-size: 1.5rem;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .overlay { display: none; }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100%;
+        z-index: 999;
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .menu-toggle { display: block; }
+      .main { padding: 70px 15px 30px; }
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 998;
+      }
+      .overlay.active { display: block; }
+      .main-header h2 { font-size: 1.5rem; }
+      .stat-cards { gap: 8px; }
+      .stat-card { min-width: 90px; padding: 10px 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="food-bg" id="foodBg"></div>
+
+  <button class="menu-toggle" onclick="toggleSidebar()">&#9776;</button>
+  <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <img src="logo.svg" alt="Food Finder Logo">
+      <h1>What's For Dinner?</h1>
+    </div>
+    <p class="subtitle">Select proteins you have on hand. Click the <strong>&#8942;</strong> to manage dishes for each.</p>
+
+    <div class="section-label">Your Proteins</div>
+    <div class="protein-list" id="proteinList"></div>
+
+    <div class="add-protein-row">
+      <input type="text" id="addProteinInput" placeholder="Add a protein...">
+      <button class="btn-sm" onclick="addProtein()">+ Add</button>
+    </div>
+
+    <div class="dish-editor" id="dishEditor">
+      <div class="dish-editor-header">
+        <h3 id="dishEditorTitle">Edit Dishes</h3>
+        <button class="close-editor" onclick="closeEditor()">&times;</button>
+      </div>
+      <div class="dish-list" id="dishList"></div>
+      <div class="dish-add-row">
+        <input type="text" id="addDishInput" placeholder="Add a dish...">
+        <button class="btn-sm" onclick="addDish()">+ Add</button>
+      </div>
+      <div class="dish-count-label" id="dishCountLabel"></div>
+    </div>
+
+    <div class="selected-info" id="selectedInfo"></div>
+  </aside>
+
+  <main class="main">
+    <div class="main-header">
+      <h2>What's For Dinner?</h2>
+      <p id="mainSubtitle">Pick your proteins and let the wheel decide</p>
+    </div>
+
+    <div class="stat-cards" id="statCards">
+      <div class="stat-card">
+        <div class="stat-value" id="statProteins">0</div>
+        <div class="stat-label">Proteins</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statDishes">0</div>
+        <div class="stat-label">Dishes</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statSpins">0</div>
+        <div class="stat-label">Spins</div>
+      </div>
+    </div>
+
+    <div class="active-proteins" id="activeProteins"></div>
+
+    <div class="wheel-wrapper">
+      <div class="pointer">
+        <svg width="40" height="40" viewBox="0 0 40 40">
+          <defs>
+            <linearGradient id="ptrGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f1c40f"/>
+              <stop offset="100%" stop-color="#e67e22"/>
+            </linearGradient>
+            <filter id="ptrShadow">
+              <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.5"/>
+            </filter>
+          </defs>
+          <polygon points="20,38 6,4 34,4" fill="url(#ptrGrad)" filter="url(#ptrShadow)" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <canvas id="wheel" width="480" height="480"></canvas>
+    </div>
+    <button class="spin-btn" id="spinBtn" onclick="spin()" disabled>Spin</button>
+    <div class="dish-count" id="dishCount"></div>
+
+    <div class="history-section" id="historySection">
+      <div class="history-title">Recent Picks</div>
+      <div class="history-list" id="historyList">
+        <div class="history-empty">No spins yet — give it a whirl!</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Result overlay (fixed, above everything) -->
+  <div class="result-overlay" id="resultOverlay" onclick="dismissResult()">
+    <div class="result-banner" id="result">
+      <div id="resultText"></div>
+      <span class="result-dismiss">tap anywhere to dismiss</span>
+    </div>
+  </div>
+
+  <script>
+    // ── Data ──
+    const proteins = [
+      { name: 'Chicken',    icon: '🍗', selected: false },
+      { name: 'Beef/Steak', icon: '🥩', selected: false },
+      { name: 'Pork',       icon: '🐖', selected: false },
+      { name: 'Salmon',     icon: '🐟', selected: false },
+      { name: 'White Fish',  icon: '🐠', selected: false },
+      { name: 'Tofu',       icon: '🫘', selected: false },
+      { name: 'Pasta',      icon: '🍝', selected: false },
+    ];
+
+    const dinnerIdeas = {
+      'Chicken': [
+        'Chicken Quesadilla', 'Chicken Stir Fry', 'Chicken Parmesan', 'Chicken Alfredo',
+        'Chicken Fried Rice', 'Chicken Caesar Salad', 'Chicken Tacos', 'Chicken Pot Pie',
+        'Grilled Chicken & Veggies', 'Chicken Fajitas', 'Butter Chicken & Rice',
+        'Chicken Teriyaki Bowl', 'Chicken Enchiladas', 'Lemon Herb Chicken',
+        'Chicken Tikka Masala', 'Chicken Noodle Soup', 'Chicken BLT Wrap',
+        'Orange Chicken & Rice', 'Chicken Shawarma Bowl', 'BBQ Chicken Pizza',
+      ],
+      'Beef/Steak': [
+        'Beef Pot Roast', 'Beef Tacos', 'Steak & Potatoes', 'Beef Stroganoff',
+        'Beef Stir Fry', 'Spaghetti Bolognese', 'Beef Burrito Bowl', 'Philly Cheesesteak',
+        'Beef Chili', 'Steak Fajitas', 'Beef & Broccoli', 'Meatloaf & Mashed Potatoes',
+        'Korean Beef Bowl', 'Beef Lasagna', 'Steak Caesar Salad', 'Beef Enchiladas',
+        'Mongolian Beef & Rice', "Beef Shepherd's Pie", 'Steak Quesadilla', 'Beef Ramen',
+      ],
+      'Pork': [
+        'Pulled Pork Tacos', 'Pork Chops & Applesauce', 'Pork Fried Rice', 'Pork Stir Fry',
+        'BBQ Pork Sandwiches', 'Pork Tenderloin & Veggies', 'Pork Carnitas Bowl',
+        'Sweet & Sour Pork', 'Pork Ramen', 'Stuffed Pork Chops', 'Pork Lo Mein',
+        'Ham & Cheese Sliders', 'Pork Schnitzel', 'Pork Ribs & Coleslaw', 'Pork Pozole',
+        'Pork Banh Mi', 'Honey Garlic Pork', 'Pork Enchiladas', 'Pork Katsu Curry',
+        'Pork & Bean Casserole',
+      ],
+      'Salmon': [
+        'Salmon Protein Bowl', 'Grilled Salmon & Asparagus', 'Salmon Teriyaki',
+        'Salmon Tacos', 'Salmon & Rice', 'Honey Garlic Salmon', 'Salmon Caesar Salad',
+        'Blackened Salmon & Veggies', 'Salmon Pasta', 'Salmon Poke Bowl',
+        'Lemon Herb Salmon', 'Salmon Burgers', 'Salmon Fried Rice', 'Maple Glazed Salmon',
+        'Salmon & Quinoa Bowl', 'Salmon Cakes & Salad', 'Cajun Salmon & Potatoes',
+        'Salmon Stir Fry', 'Salmon Avocado Wrap', 'Mediterranean Salmon',
+      ],
+      'White Fish': [
+        'Fish Tacos', 'Fish & Chips', 'Baked Cod & Veggies', 'Fish Stir Fry',
+        'Fish Sandwich', 'Pan-Seared Tilapia', 'Fish Curry & Rice', 'Lemon Butter Fish',
+        'Fish Protein Bowl', 'Garlic Parmesan Fish', 'Fish Cakes & Salad',
+        'Coconut Fish & Rice', 'Fish Piccata & Pasta', 'Beer Battered Fish',
+        'Blackened Fish Tacos', 'Fish & Grits', 'Miso Glazed Cod', 'Fish Chowder',
+        'Mediterranean Fish', 'Fish Fajita Bowl',
+      ],
+      'Tofu': [
+        'Tofu Stir Fry', 'Tofu Curry & Rice', 'Tofu Tacos', 'Crispy Tofu Bowl',
+        'Tofu Pad Thai', 'Tofu Fried Rice', 'Tofu Ramen', 'BBQ Tofu & Veggies',
+        'Teriyaki Tofu Bowl', 'Tofu Scramble & Toast', 'Sesame Tofu & Noodles',
+        'Tofu Buddha Bowl', 'Kung Pao Tofu', 'Tofu Banh Mi', "General Tso's Tofu",
+        'Tofu Tikka Masala', 'Tofu Burrito Bowl', 'Maple Sriracha Tofu',
+        'Tofu Poke Bowl', 'Tofu Lettuce Wraps',
+      ],
+      'Pasta': [
+        'Spaghetti & Meatballs', 'Fettuccine Alfredo', 'Penne Arrabbiata',
+        'Cacio e Pepe', 'Pasta Primavera', 'Baked Ziti', 'Pasta Carbonara',
+        'Mac & Cheese', 'Lasagna', 'Pesto Penne', 'Shrimp Scampi Pasta',
+        'Pasta Bolognese', 'Vodka Rigatoni', 'Mushroom Stroganoff Pasta',
+        'Lemon Garlic Pasta', 'Pasta Puttanesca', 'Stuffed Shells',
+        'Cajun Pasta', 'Tortellini Soup', 'Pasta Aglio e Olio',
+      ],
+    };
+
+    const wheelPalette = [
+      '#e94560', '#2ecc71', '#3498db', '#f39c12', '#9b59b6',
+      '#1abc9c', '#e67e22', '#e74c3c', '#27ae60', '#2980b9',
+      '#f1c40f', '#8e44ad', '#16a085', '#d35400', '#c0392b',
+      '#6c5ce7', '#00b894', '#fd79a8', '#a29bfe', '#fab1a0',
+      '#55efc4', '#74b9ff', '#ff7675', '#81ecec', '#ffeaa7',
+      '#dfe6e9', '#b2bec3', '#636e72', '#00cec9', '#0984e3',
+    ];
+
+    let spinning = false;
+    let currentAngle = 0;
+    let editingProtein = null;
+    let spinCount = 0;
+    const history = [];
+
+    // ── Sidebar ──
+    function renderSidebar() {
+      const list = document.getElementById('proteinList');
+      list.innerHTML = '';
+
+      proteins.forEach((p) => {
+        const btn = document.createElement('div');
+        btn.className = 'protein-btn' + (p.selected ? ' selected' : '');
+
+        const icon = document.createElement('span');
+        icon.className = 'icon';
+        icon.textContent = p.icon;
+
+        const name = document.createElement('span');
+        name.className = 'pname';
+        name.textContent = p.name;
+
+        const dotsBtn = document.createElement('button');
+        dotsBtn.className = 'dots-btn';
+        dotsBtn.innerHTML = '&#8942;';
+        dotsBtn.title = 'Edit dishes for ' + p.name;
+        dotsBtn.onclick = (e) => { e.stopPropagation(); openEditor(p.name); };
+
+        const check = document.createElement('span');
+        check.className = 'check';
+        check.innerHTML = '&#10003;';
+
+        btn.append(icon, name, dotsBtn, check);
+        btn.onclick = () => {
+          p.selected = !p.selected;
+          renderSidebar();
+          rebuildWheel();
+          updateMain();
+        };
+        list.appendChild(btn);
+      });
+
+      updateInfo();
+    }
+
+    function updateInfo() {
+      const selected = proteins.filter(p => p.selected);
+      const info = document.getElementById('selectedInfo');
+      if (selected.length === 0) {
+        info.innerHTML = 'Tap a protein to get started.<br>Click <strong>&#8942;</strong> to add or remove dishes.';
+      } else {
+        info.innerHTML = `<strong>${selected.length}</strong> protein${selected.length > 1 ? 's' : ''} selected &mdash; <strong>${getDishes().length}</strong> dinner ideas on the wheel.`;
+      }
+    }
+
+    // ── Dish Editor ──
+    function openEditor(proteinName) {
+      editingProtein = proteinName;
+      document.getElementById('dishEditorTitle').textContent = `${proteinName} Dishes`;
+      document.getElementById('dishEditor').classList.add('open');
+      renderDishList();
+    }
+
+    function closeEditor() {
+      editingProtein = null;
+      document.getElementById('dishEditor').classList.remove('open');
+    }
+
+    function renderDishList() {
+      if (!editingProtein) return;
+      const list = document.getElementById('dishList');
+      list.innerHTML = '';
+      const dishes = dinnerIdeas[editingProtein] || [];
+      dishes.forEach((dish, i) => {
+        const row = document.createElement('div');
+        row.className = 'dish-item';
+        const span = document.createElement('span');
+        span.textContent = dish;
+        const del = document.createElement('button');
+        del.className = 'del-dish';
+        del.innerHTML = '&times;';
+        del.onclick = () => {
+          dinnerIdeas[editingProtein].splice(i, 1);
+          renderDishList();
+          rebuildWheel();
+          updateMain();
+          updateInfo();
+        };
+        row.append(span, del);
+        list.appendChild(row);
+      });
+      document.getElementById('dishCountLabel').textContent = `${dishes.length} dish${dishes.length !== 1 ? 'es' : ''}`;
+    }
+
+    function addDish() {
+      if (!editingProtein) return;
+      const input = document.getElementById('addDishInput');
+      const name = input.value.trim();
+      if (!name) return;
+      if (!dinnerIdeas[editingProtein]) dinnerIdeas[editingProtein] = [];
+      if (dinnerIdeas[editingProtein].some(d => d.toLowerCase() === name.toLowerCase())) return;
+      dinnerIdeas[editingProtein].push(name);
+      input.value = '';
+      renderDishList();
+      rebuildWheel();
+      updateMain();
+      updateInfo();
+    }
+
+    document.getElementById('addDishInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addDish();
+    });
+
+    // ── Add protein ──
+    function addProtein() {
+      const input = document.getElementById('addProteinInput');
+      const name = input.value.trim();
+      if (!name) return;
+      if (proteins.some(p => p.name.toLowerCase() === name.toLowerCase())) return;
+      if (!dinnerIdeas[name]) {
+        dinnerIdeas[name] = [
+          `${name} Stir Fry`, `${name} Tacos`, `${name} & Rice`, `${name} Bowl`,
+          `${name} Pasta`, `Grilled ${name} & Veggies`, `${name} Fried Rice`,
+          `${name} Curry`, `${name} Wrap`, `${name} Salad`,
+        ];
+      }
+      proteins.push({ name, icon: '🍖', selected: true });
+      input.value = '';
+      renderSidebar();
+      rebuildWheel();
+      updateMain();
+    }
+
+    document.getElementById('addProteinInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addProtein();
+    });
+
+    // ── Main area updates ──
+    function updateMain() {
+      const selected = proteins.filter(p => p.selected);
+      const dishes = getDishes();
+
+      // Stats
+      document.getElementById('statProteins').textContent = selected.length;
+      document.getElementById('statDishes').textContent = dishes.length;
+      document.getElementById('statSpins').textContent = spinCount;
+
+      // Subtitle
+      const sub = document.getElementById('mainSubtitle');
+      if (selected.length === 0) {
+        sub.textContent = 'Pick your proteins and let the wheel decide';
+      } else {
+        sub.textContent = `${dishes.length} dinner ideas ready to spin!`;
+      }
+
+      // Protein pills
+      const pills = document.getElementById('activeProteins');
+      pills.innerHTML = '';
+      if (selected.length === 0) {
+        pills.innerHTML = '<span class="no-selection">No proteins selected</span>';
+      } else {
+        selected.forEach(p => {
+          const pill = document.createElement('span');
+          pill.className = 'protein-pill';
+          pill.textContent = `${p.icon} ${p.name}`;
+          pills.appendChild(pill);
+        });
+      }
+    }
+
+    function getDishes() {
+      const dishes = [];
+      proteins.forEach(p => {
+        if (p.selected && dinnerIdeas[p.name]) {
+          dinnerIdeas[p.name].forEach(d => dishes.push(d));
+        }
+      });
+      return dishes;
+    }
+
+    // ── History ──
+    function addToHistory(dish) {
+      const now = new Date();
+      const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      history.unshift({ dish, time });
+      if (history.length > 5) history.pop();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      if (history.length === 0) {
+        list.innerHTML = '<div class="history-empty">No spins yet — give it a whirl!</div>';
+        return;
+      }
+      list.innerHTML = '';
+      history.forEach((h, i) => {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        item.innerHTML = `
+          <span class="hist-num">${i + 1}</span>
+          <span class="hist-dish">${h.dish}</span>
+          <span class="hist-time">${h.time}</span>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    // ── Wheel ──
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    const cx = W / 2;
+    const cy = H / 2;
+    const outerR = W / 2 - 6;
+    const innerR = outerR - 12;
+    const sliceR = innerR - 2;
+    const hubR = 38;
+
+    function rebuildWheel() {
+      currentAngle = 0;
+      document.getElementById('result').classList.remove('visible', 'celebrate');
+      drawWheel();
+    }
+
+    function drawWheel() {
+      const dishes = getDishes();
+      ctx.clearRect(0, 0, W, H);
+
+      const countEl = document.getElementById('dishCount');
+
+      // Outer ring
+      const ringGrad = ctx.createRadialGradient(cx, cy, innerR, cx, cy, outerR);
+      ringGrad.addColorStop(0, '#333');
+      ringGrad.addColorStop(0.5, '#555');
+      ringGrad.addColorStop(1, '#222');
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+      ctx.fillStyle = ringGrad;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Tick marks
+      const tickCount = 60;
+      for (let i = 0; i < tickCount; i++) {
+        const angle = (i / tickCount) * Math.PI * 2;
+        const isMajor = i % 5 === 0;
+        const r1 = isMajor ? innerR + 2 : innerR + 4;
+        const r2 = outerR - 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + r1 * Math.cos(angle), cy + r1 * Math.sin(angle));
+        ctx.lineTo(cx + r2 * Math.cos(angle), cy + r2 * Math.sin(angle));
+        ctx.strokeStyle = isMajor ? 'rgba(241,196,15,0.6)' : 'rgba(255,255,255,0.2)';
+        ctx.lineWidth = isMajor ? 2 : 1;
+        ctx.stroke();
+      }
+
+      if (dishes.length === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, sliceR, 0, Math.PI * 2);
+        ctx.fillStyle = '#1a1a2e';
+        ctx.fill();
+        ctx.fillStyle = '#555';
+        ctx.font = '16px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Select proteins from the sidebar', cx, cy);
+        document.getElementById('spinBtn').disabled = true;
+        countEl.textContent = '';
+        return;
+      }
+
+      document.getElementById('spinBtn').disabled = spinning;
+      countEl.textContent = `${dishes.length} dinner ideas on the wheel`;
+
+      const sliceAngle = (Math.PI * 2) / dishes.length;
+
+      dishes.forEach((dish, i) => {
+        const startA = currentAngle + i * sliceAngle;
+        const endA = startA + sliceAngle;
+        const midA = startA + sliceAngle / 2;
+
+        const gx = cx + sliceR * 0.5 * Math.cos(midA);
+        const gy = cy + sliceR * 0.5 * Math.sin(midA);
+        const grad = ctx.createRadialGradient(cx, cy, hubR, gx, gy, sliceR);
+        const baseColor = wheelPalette[i % wheelPalette.length];
+        grad.addColorStop(0, lightenColor(baseColor, 25));
+        grad.addColorStop(1, baseColor);
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, sliceR, startA, endA);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Text
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(midA);
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fff';
+
+        let fontSize = 13;
+        if (dishes.length > 40) fontSize = 7;
+        else if (dishes.length > 30) fontSize = 8;
+        else if (dishes.length > 20) fontSize = 9;
+        else if (dishes.length > 14) fontSize = 10;
+        else if (dishes.length > 8) fontSize = 11;
+
+        ctx.font = `bold ${fontSize}px Segoe UI`;
+        ctx.shadowColor = 'rgba(0,0,0,0.7)';
+        ctx.shadowBlur = 4;
+
+        let label = dish;
+        const maxWidth = sliceR - hubR - 20;
+        while (ctx.measureText(label).width > maxWidth && label.length > 3) {
+          label = label.slice(0, -1);
+        }
+        if (label !== dish) label += '..';
+
+        ctx.fillText(label, sliceR - 14, 0);
+        ctx.shadowBlur = 0;
+        ctx.restore();
+      });
+
+      // Hub
+      const hubGrad = ctx.createRadialGradient(cx, cy, hubR * 0.3, cx, cy, hubR);
+      hubGrad.addColorStop(0, '#444');
+      hubGrad.addColorStop(0.7, '#222');
+      hubGrad.addColorStop(1, '#111');
+      ctx.beginPath();
+      ctx.arc(cx, cy, hubR, 0, Math.PI * 2);
+      ctx.fillStyle = hubGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(241,196,15,0.5)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, hubR * 0.6, 0, Math.PI * 2);
+      const innerHub = ctx.createRadialGradient(cx, cy, 0, cx, cy, hubR * 0.6);
+      innerHub.addColorStop(0, '#555');
+      innerHub.addColorStop(1, '#222');
+      ctx.fillStyle = innerHub;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Outer glow
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR + 3, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(233, 69, 96, 0.15)';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+    }
+
+    function lightenColor(hex, percent) {
+      const num = parseInt(hex.replace('#', ''), 16);
+      const r = Math.min(255, (num >> 16) + percent);
+      const g = Math.min(255, ((num >> 8) & 0x00FF) + percent);
+      const b = Math.min(255, (num & 0x0000FF) + percent);
+      return `rgb(${r},${g},${b})`;
+    }
+
+    // ── Spin ──
+    function spin() {
+      if (spinning) return;
+      const dishes = getDishes();
+      if (dishes.length === 0) return;
+
+      spinning = true;
+      document.getElementById('spinBtn').disabled = true;
+      const overlay = document.getElementById('resultOverlay');
+      overlay.classList.remove('visible', 'celebrate');
+
+      const extraSpins = (5 + Math.random() * 5) * Math.PI * 2;
+      const targetAngle = currentAngle + extraSpins;
+      const startAngle = currentAngle;
+      const duration = 4500 + Math.random() * 1500;
+      const startTime = performance.now();
+
+      function easeOutQuart(t) {
+        return 1 - Math.pow(1 - t, 4);
+      }
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = easeOutQuart(progress);
+
+        currentAngle = startAngle + (targetAngle - startAngle) * eased;
+        drawWheel();
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          spinning = false;
+          document.getElementById('spinBtn').disabled = false;
+
+          const sliceAngle = (Math.PI * 2) / dishes.length;
+          const pointerAngle = Math.PI * 1.5;
+          let normalizedAngle = (pointerAngle - currentAngle) % (Math.PI * 2);
+          if (normalizedAngle < 0) normalizedAngle += Math.PI * 2;
+          const winnerIndex = Math.floor(normalizedAngle / sliceAngle);
+          const winner = dishes[winnerIndex % dishes.length];
+
+          document.getElementById('resultText').textContent = `🍽️  ${winner}`;
+          overlay.classList.add('visible');
+          setTimeout(() => overlay.classList.add('celebrate'), 50);
+
+          spinCount++;
+          addToHistory(winner);
+          updateMain();
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function dismissResult() {
+      const overlay = document.getElementById('resultOverlay');
+      overlay.classList.remove('visible', 'celebrate');
+    }
+
+    // ── Mobile ──
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('overlay').classList.toggle('active');
+    }
+
+    // ── Falling Food Emojis ──
+    const foodEmojis = [
+      '🍗', '🥩', '🐖', '🐟', '🐠', '🫘', '🍝',  // proteins
+      '🍚', '🥔', '🍞', '🌽', '🍜',                // carbs
+      '🥦', '🥕', '🫑', '🥬', '🍅', '🧅',          // veggies
+      '🍕', '🌮', '🌯', '🥗', '🍔', '🍣', '🍱',   // dishes
+      '🧀', '🥚', '🍳', '🥘', '🍲', '🍛',          // more food
+      '🍰', '🍩', '🍪', '🍎', '🍋', '🍇',          // extras
+    ];
+
+    function createFallingEmoji() {
+      const bg = document.getElementById('foodBg');
+      const el = document.createElement('div');
+      el.className = 'falling-emoji';
+      el.textContent = foodEmojis[Math.floor(Math.random() * foodEmojis.length)];
+
+      const size = 18 + Math.random() * 24;
+      const left = Math.random() * 100;
+      const duration = 8 + Math.random() * 14;
+      const delay = Math.random() * -20;
+
+      el.style.fontSize = size + 'px';
+      el.style.left = left + '%';
+      el.style.animationDuration = duration + 's';
+      el.style.animationDelay = delay + 's';
+      el.style.opacity = 0.25 + Math.random() * 0.2;
+
+      bg.appendChild(el);
+
+      // Remove and recreate after animation ends to keep it going
+      el.addEventListener('animationiteration', () => {
+        el.style.left = Math.random() * 100 + '%';
+      });
+    }
+
+    // Spawn emojis
+    for (let i = 0; i < 35; i++) {
+      createFallingEmoji();
+    }
+
+    // ── Init ──
+    renderSidebar();
+    drawWheel();
+    updateMain();
+  </script>
+</body>
+</html>
